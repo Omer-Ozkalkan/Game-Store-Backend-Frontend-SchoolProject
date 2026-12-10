@@ -1,273 +1,418 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Game Store</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GameStore — Digital Game Marketplace</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background-color: #f2f2f2;
-            margin: 0;
-        }
-        .header {
-            background-color: #16222e;
-            padding: 15px 30px;
-        }
-        .header h1 {
-            color: #e74c3c;
-            margin: 0;
-        }
-        .container {
-            width: 900px;
-            margin: 20px auto;
-        }
-        .section {
-            background-color: white;
-            border: 1px solid #ddd;
-            border-radius: 5px;
-            padding: 15px 20px;
-            margin-bottom: 20px;
-        }
-        h2 {
-            margin-top: 0;
-            color: #2c3e50;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 10px;
-        }
-        th, td {
-            border-bottom: 1px solid #ddd;
-            padding: 8px;
-            text-align: left;
-        }
-        th {
-            background-color: #ecf0f1;
-        }
-        input, select {
-            padding: 6px;
-            margin: 3px;
-            font-size: 14px;
-            box-sizing: border-box;
-            height: 32px;
-        }
-        button {
-            padding: 6px 12px;
-            margin: 2px;
-            border: none;
-            border-radius: 4px;
-            background-color: #3498db;
-            color: white;
-            cursor: pointer;
-        }
-        button:hover {
-            background-color: #2980b9;
-        }
-        .delete {
-            background-color: #e74c3c;
-        }
-        .refund {
-            background-color: #f39c12;
-        }
-        .owned {
-            color: green;
-            font-weight: bold;
-        }
-    </style>
 </head>
 <body>
-<div id="app">
-    <div class="header">
-        <h1>Game Store</h1>
+<div id="app" v-cloak>
+
+    <!-- Top Navigation Bar -->
+    <header class="navbar">
+        <div class="navbar-inner">
+            <a href="#" class="brand" @click.prevent="activeTab = 'store'">
+                <div class="brand-icon">🎮</div>
+                <div class="brand-text">Game<span>Store</span></div>
+            </a>
+
+            <nav class="nav-tabs" aria-label="Main navigation">
+                <button class="nav-tab" :class="{ active: activeTab === 'store' }" @click="activeTab = 'store'">
+                    Store <span class="tab-count">{{ games.length }}</span>
+                </button>
+                <button class="nav-tab" :class="{ active: activeTab === 'library' }" @click="activeTab = 'library'">
+                    Library <span class="tab-count">{{ purchases.length }}</span>
+                </button>
+                <button class="nav-tab" :class="{ active: activeTab === 'players' }" @click="activeTab = 'players'">
+                    Players <span class="tab-count">{{ players.length }}</span>
+                </button>
+                <button class="nav-tab" :class="{ active: activeTab === 'developers' }" @click="activeTab = 'developers'">
+                    Developers <span class="tab-count">{{ developers.length }}</span>
+                </button>
+            </nav>
+
+            <div class="player-switcher">
+                <label for="active-player">Player</label>
+                <select id="active-player" v-model="selectedPlayerId" @change="loadLibrary">
+                    <option :value="null">Guest (Select)</option>
+                    <option v-for="p in players" :key="p.id" :value="p.id">{{ p.name }}</option>
+                </select>
+                <button
+                    v-if="selectedPlayer"
+                    class="wallet-pill"
+                    title="View wallet in Library"
+                    @click="activeTab = 'library'"
+                >
+                    💰 {{ formatMoney(selectedPlayer.balance) }}
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <!-- ===================== STORE TAB ===================== -->
+        <section v-if="activeTab === 'store'">
+            <div class="section-header">
+                <div>
+                    <h1 class="section-title">Discover Games</h1>
+                    <p class="section-subtitle">Browse the catalog, purchase titles, or publish new releases.</p>
+                </div>
+                <button class="btn btn-primary" @click="showAddGameForm = !showAddGameForm">
+                    {{ showAddGameForm ? '✕ Close Form' : '+ Add Game' }}
+                </button>
+            </div>
+
+            <!-- Collapsible Add Game Form -->
+            <div v-if="showAddGameForm" class="panel-card">
+                <div class="panel-card-header">
+                    <h3>Add New Game</h3>
+                </div>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label>Developer</label>
+                        <select v-model="selectedDeveloperId">
+                            <option :value="null">Select a developer</option>
+                            <option v-for="d in developers" :key="d.id" :value="d.id">{{ d.name }}</option>
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label>Title</label>
+                        <input v-model="newGame.title" placeholder="e.g. Cyberpunk 2077" @keyup.enter="addGame">
+                    </div>
+                    <div class="form-field">
+                        <label>Genre</label>
+                        <input v-model="newGame.genre" placeholder="e.g. RPG, Action" @keyup.enter="addGame">
+                    </div>
+                    <div class="form-field">
+                        <label>Price (USD)</label>
+                        <input type="number" min="0" step="0.01" v-model.number="newGame.price" placeholder="0" @keyup.enter="addGame">
+                    </div>
+                    <button class="btn btn-primary" @click="addGame">Publish Game</button>
+                </div>
+            </div>
+
+            <!-- Search & Genre Filter -->
+            <div class="toolbar">
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input v-model="searchQuery" placeholder="Search by title, genre, or developer...">
+                </div>
+                <div class="genre-pills" v-if="genres.length > 1">
+                    <button
+                        v-for="genre in genres"
+                        :key="genre"
+                        class="genre-pill"
+                        :class="{ active: selectedGenre === genre }"
+                        @click="selectedGenre = genre"
+                    >
+                        {{ genre }}
+                    </button>
+                </div>
+            </div>
+
+            <!-- Games Grid -->
+            <div v-if="filteredGames.length > 0" class="card-grid">
+                <article v-for="g in filteredGames" :key="g.id" class="game-card">
+                    <div class="game-banner" :class="getToneClass(g)">
+                        <div class="banner-top">
+                            <span class="badge badge-genre">{{ g.genre || 'Game' }}</span>
+                            <span v-if="isOwned(g.id)" class="badge badge-owned">✓ Owned</span>
+                        </div>
+                        <div class="game-monogram">{{ getInitials(g.title) }}</div>
+                    </div>
+
+                    <div class="game-body">
+                        <h2 class="game-title">{{ g.title }}</h2>
+                        <div class="game-meta">
+                            <span>{{ g.developer ? g.developer.name : 'Independent' }}</span>
+                            <span class="game-price" :class="{ free: Number(g.price) === 0 }">
+                                {{ formatPrice(g.price) }}
+                            </span>
+                        </div>
+
+                        <div class="game-actions">
+                            <button
+                                v-if="!isOwned(g.id)"
+                                class="btn btn-sm btn-primary btn-main"
+                                @click="buyGame(g)"
+                            >
+                                Buy Now
+                            </button>
+                            <button
+                                v-else
+                                class="btn btn-sm btn-warning btn-main"
+                                @click="refundGame(g)"
+                            >
+                                Refund
+                            </button>
+                            <button
+                                class="btn btn-sm btn-danger"
+                                title="Delete game from store"
+                                @click="deleteGame(g)"
+                            >
+                                Delete
+                            </button>
+                        </div>
+                    </div>
+                </article>
+            </div>
+
+            <div v-else class="empty-state">
+                <div class="empty-icon">🕹️</div>
+                <h3>No games found</h3>
+                <p v-if="games.length === 0">The store catalog is currently empty. Add your first game to get started.</p>
+                <p v-else>No games match your current search or genre filter.</p>
+                <button v-if="games.length === 0" class="btn btn-primary" @click="showAddGameForm = true">
+                    + Add First Game
+                </button>
+                <button v-else class="btn btn-ghost" @click="searchQuery = ''; selectedGenre = 'All'">
+                    Clear Filters
+                </button>
+            </div>
+        </section>
+
+        <!-- ===================== LIBRARY TAB ===================== -->
+        <section v-if="activeTab === 'library'">
+            <div class="section-header">
+                <div>
+                    <h1 class="section-title">
+                        {{ selectedPlayer ? selectedPlayer.name + "'s Library" : 'Player Library' }}
+                    </h1>
+                    <p class="section-subtitle">Manage owned games and refunds for the active player.</p>
+                </div>
+            </div>
+
+            <div v-if="!selectedPlayerId" class="empty-state">
+                <div class="empty-icon">👤</div>
+                <h3>No player selected</h3>
+                <p>Choose a player from the top-right selector or switch to the Players tab.</p>
+                <button class="btn btn-primary" @click="activeTab = 'players'">Go to Players</button>
+            </div>
+
+            <template v-else>
+                <div class="stats-row">
+                    <div class="stat-box">
+                        <div class="stat-label">Wallet Balance</div>
+                        <div class="stat-value wallet-amount">{{ formatMoney(selectedPlayer ? selectedPlayer.balance : 0) }}</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Owned Games</div>
+                        <div class="stat-value">{{ purchases.length }}</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Total Playtime</div>
+                        <div class="stat-value">{{ totalPlaytime }}h</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Library Value</div>
+                        <div class="stat-value">{{ formatMoney(libraryTotalValue) }}</div>
+                    </div>
+                </div>
+
+                <!-- Wallet Top-Up Panel -->
+                <div class="panel-card wallet-panel">
+                    <div class="wallet-panel-info">
+                        <h3>Add Funds to Wallet</h3>
+                        <p class="section-subtitle">Top up {{ selectedPlayer.name }}'s balance to purchase games in the store.</p>
+                    </div>
+                    <div class="wallet-controls">
+                        <button class="btn btn-sm btn-ghost" @click="addBalance(100)">+$100</button>
+                        <button class="btn btn-sm btn-ghost" @click="addBalance(500)">+$500</button>
+                        <input
+                            type="number"
+                            min="1"
+                            step="10"
+                            v-model.number="topUpAmount"
+                            placeholder="Amount"
+                            class="wallet-input"
+                            @keyup.enter="addBalance(topUpAmount)"
+                        >
+                        <button class="btn btn-sm btn-success" @click="addBalance(topUpAmount)">+ Add Funds</button>
+                    </div>
+                </div>
+
+                <div v-if="purchases.length > 0" class="card-grid">
+                    <article v-for="p in purchases" :key="p.id" class="game-card">
+                        <div class="game-banner" :class="getToneClass(p.game)">
+                            <div class="banner-top">
+                                <span class="badge badge-genre">{{ p.game.genre || 'Game' }}</span>
+                                <span class="badge badge-owned">⏱ {{ p.hoursPlayed }}h played</span>
+                            </div>
+                            <div class="game-monogram">{{ getInitials(p.game.title) }}</div>
+                        </div>
+                        <div class="game-body">
+                            <h2 class="game-title">{{ p.game.title }}</h2>
+                            <div class="game-meta">
+                                <span>{{ p.game.developer ? p.game.developer.name : 'Independent' }}</span>
+                                <span class="game-price">{{ formatPrice(p.game.price) }}</span>
+                            </div>
+                            <div class="purchase-meta">
+                                <span>📅 Purchased: {{ p.date || '-' }}</span>
+                            </div>
+                            <div class="game-actions">
+                                <button class="btn btn-sm btn-success btn-main" @click="playGame(p)">
+                                    ▶ Play (+1h)
+                                </button>
+                                <button class="btn btn-sm btn-warning" @click="refundGame(p.game)">
+                                    Refund
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+
+                <div v-else class="empty-state">
+                    <div class="empty-icon">📚</div>
+                    <h3>Library is empty</h3>
+                    <p>{{ selectedPlayer.name }} hasn't purchased any games yet.</p>
+                    <button class="btn btn-primary" @click="activeTab = 'store'">Browse Store</button>
+                </div>
+            </template>
+        </section>
+
+        <!-- ===================== PLAYERS TAB ===================== -->
+        <section v-if="activeTab === 'players'">
+            <div class="section-header">
+                <div>
+                    <h1 class="section-title">Players</h1>
+                    <p class="section-subtitle">Register new players or switch the active account.</p>
+                </div>
+            </div>
+
+            <div class="panel-card">
+                <div class="panel-card-header">
+                    <h3>Add New Player</h3>
+                </div>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label>Full Name</label>
+                        <input v-model="newPlayer.name" placeholder="e.g. Alex Mercer" @keyup.enter="addPlayer">
+                    </div>
+                    <div class="form-field">
+                        <label>Email Address</label>
+                        <input type="email" v-model="newPlayer.email" placeholder="alex@example.com" @keyup.enter="addPlayer">
+                    </div>
+                    <div class="form-field">
+                        <label>Starting Balance (USD)</label>
+                        <input type="number" min="0" step="10" v-model.number="newPlayer.balance" placeholder="0" @keyup.enter="addPlayer">
+                    </div>
+                    <button class="btn btn-primary" @click="addPlayer">+ Add Player</button>
+                </div>
+            </div>
+
+            <div v-if="players.length > 0" class="entity-grid">
+                <div
+                    v-for="p in players"
+                    :key="p.id"
+                    class="entity-card"
+                    :class="{ selected: p.id === selectedPlayerId }"
+                >
+                    <div class="entity-header">
+                        <div class="avatar">{{ getInitials(p.name) }}</div>
+                        <div class="entity-info">
+                            <div class="entity-name">{{ p.name }}</div>
+                            <div class="entity-sub">{{ p.email }}</div>
+                            <div class="entity-balance">💰 {{ formatMoney(p.balance) }}</div>
+                        </div>
+                    </div>
+                    <div class="entity-actions">
+                        <button
+                            class="btn btn-sm"
+                            :class="p.id === selectedPlayerId ? 'btn-primary' : 'btn-ghost'"
+                            @click="selectPlayer(p.id)"
+                        >
+                            {{ p.id === selectedPlayerId ? 'Active' : 'Select' }}
+                        </button>
+                        <button
+                            class="btn btn-sm btn-danger"
+                            title="Delete player"
+                            @click="deletePlayer(p)"
+                        >
+                            Delete
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div v-else class="empty-state">
+                <div class="empty-icon">👥</div>
+                <h3>No players yet</h3>
+                <p>Add a player above to start purchasing games.</p>
+            </div>
+        </section>
+
+        <!-- ===================== DEVELOPERS TAB ===================== -->
+        <section v-if="activeTab === 'developers'">
+            <div class="section-header">
+                <div>
+                    <h1 class="section-title">Developers & Studios</h1>
+                    <p class="section-subtitle">Manage game studios publishing on GameStore.</p>
+                </div>
+            </div>
+
+            <div class="panel-card">
+                <div class="panel-card-header">
+                    <h3>Add New Developer</h3>
+                </div>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label>Studio Name</label>
+                        <input v-model="newDeveloper.name" placeholder="e.g. Valve Corporation" @keyup.enter="addDeveloper">
+                    </div>
+                    <div class="form-field">
+                        <label>Country</label>
+                        <input v-model="newDeveloper.country" placeholder="e.g. USA" @keyup.enter="addDeveloper">
+                    </div>
+                    <button class="btn btn-primary" @click="addDeveloper">+ Add Developer</button>
+                </div>
+            </div>
+
+            <div v-if="developers.length > 0" class="entity-grid">
+                <div v-for="d in developers" :key="d.id" class="entity-card">
+                    <div class="entity-header">
+                        <div class="avatar dev">{{ getInitials(d.name) }}</div>
+                        <div class="entity-info">
+                            <div class="entity-name">{{ d.name }}</div>
+                            <div class="entity-sub">{{ d.country }} · {{ getDeveloperGameCount(d.id) }} game(s)</div>
+                        </div>
+                    </div>
+                    <div class="entity-actions">
+                        <button
+                            class="btn btn-sm btn-danger"
+                            title="Delete developer"
+                            @click="deleteDeveloper(d)"
+                        >
+                            Delete
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div v-else class="empty-state">
+                <div class="empty-icon">🏢</div>
+                <h3>No developers yet</h3>
+                <p>Register a studio above so you can publish games under it.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" aria-live="polite">
+        <div v-for="t in toasts" :key="t.id" class="toast" :class="t.type">
+            <span>{{ t.message }}</span>
+            <button class="toast-close" @click="dismissToast(t.id)" aria-label="Close">×</button>
+        </div>
     </div>
 
-    <div class="container">
-        <div class="section">
-            <h2>Games</h2>
-            Player:
-            <select v-model="selectedPlayerId" @change="loadLibrary">
-                <option :value="null">Select a player</option>
-                <option v-for="p in players" :value="p.id">{{ p.name }}</option>
-            </select>
-            <table>
-                <tr>
-                    <th>Title</th>
-                    <th>Genre</th>
-                    <th>Developer</th>
-                    <th>Price</th>
-                    <th>Actions</th>
-                </tr>
-                <tr v-for="g in games">
-                    <td>{{ g.title }} <span v-if="isOwned(g.id)" class="owned">(Owned)</span></td>
-                    <td>{{ g.genre }}</td>
-                    <td>{{ g.developer ? g.developer.name : '-' }}</td>
-                    <td>{{ g.price }} TL</td>
-                    <td>
-                        <button v-if="!isOwned(g.id)" @click="buyGame(g.id)">Buy</button>
-                        <button v-else class="refund" @click="refundGame(g.id)">Refund</button>
-                        <button class="delete" @click="deleteGame(g.id)">Delete</button>
-                    </td>
-                </tr>
-            </table>
-            <select v-model="selectedDeveloperId">
-                <option :value="null">Select a developer</option>
-                <option v-for="d in developers" :value="d.id">{{ d.name }}</option>
-            </select>
-            <input v-model="newGame.title" placeholder="Title">
-            <input v-model="newGame.genre" placeholder="Genre">
-            <input v-model.number="newGame.price" placeholder="Price">
-            <button @click="addGame">Add Game</button>
-        </div>
-
-        <div class="section">
-            <h2>Library</h2>
-            <p v-if="!selectedPlayerId">Select a player to see their library.</p>
-            <p v-else-if="library.length === 0">This player has no games yet.</p>
-            <ul>
-                <li v-for="g in library">{{ g.title }} - {{ g.genre }}</li>
-            </ul>
-        </div>
-
-        <div class="section">
-            <h2>Players</h2>
-            <ul>
-                <li v-for="p in players">{{ p.name }} - {{ p.email }}</li>
-            </ul>
-            <input v-model="newPlayer.name" placeholder="Name">
-            <input v-model="newPlayer.email" placeholder="Email">
-            <button @click="addPlayer">Add Player</button>
-        </div>
-
-        <div class="section">
-            <h2>Developers</h2>
-            <ul>
-                <li v-for="d in developers">{{ d.name }} - {{ d.country }}</li>
-            </ul>
-            <input v-model="newDeveloper.name" placeholder="Name">
-            <input v-model="newDeveloper.country" placeholder="Country">
-            <button @click="addDeveloper">Add Developer</button>
-        </div>
-    </div>
 </div>
 
-<script>
-    Vue.createApp({
-        data() {
-            return {
-                games: [],
-                players: [],
-                developers: [],
-                newDeveloper: { name: '', country: '' },
-                newPlayer: { name: '', email: '' },
-                newGame: { title: '', price: 0, genre: '' },
-                selectedDeveloperId: null,
-                selectedPlayerId: null,
-                library: []
-            };
-        },
-        mounted() {
-            this.loadGames();
-            this.loadPlayers();
-            this.loadDevelopers();
-        },
-        methods: {
-            isOwned(gameId) {
-                return this.library.some(g => g.id === gameId);
-            },
-            async loadGames() {
-                const res = await fetch('/api/games');
-                this.games = await res.json();
-            },
-            async loadPlayers() {
-                const res = await fetch('/api/players');
-                this.players = await res.json();
-            },
-            async loadDevelopers() {
-                const res = await fetch('/api/developers');
-                this.developers = await res.json();
-            },
-            async addDeveloper() {
-                if (!this.newDeveloper.name || !this.newDeveloper.country) {
-                    alert('Please fill in name and country');
-                    return;
-                }
-                await fetch('/api/developers', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(this.newDeveloper)
-                });
-                this.newDeveloper = { name: '', country: '' };
-                this.loadDevelopers();
-            },
-            async addPlayer() {
-                if (!this.newPlayer.name || !this.newPlayer.email) {
-                    alert('Please fill in name and email');
-                    return;
-                }
-                await fetch('/api/players', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(this.newPlayer)
-                });
-                this.newPlayer = { name: '', email: '' };
-                this.loadPlayers();
-            },
-            async addGame() {
-                if (!this.selectedDeveloperId) {
-                    alert('Please select a developer');
-                    return;
-                }
-                if (!this.newGame.title || !this.newGame.genre || this.newGame.price === '') {
-                    alert('Please fill in title, genre and price');
-                    return;
-                }
-                await fetch('/api/games/' + this.selectedDeveloperId, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(this.newGame)
-                });
-                this.newGame = { title: '', price: 0, genre: '' };
-                this.loadGames();
-            },
-            async loadLibrary() {
-                if (!this.selectedPlayerId) {
-                    this.library = [];
-                    return;
-                }
-                const res = await fetch('/api/players/' + this.selectedPlayerId + '/games');
-                this.library = await res.json();
-            },
-            async buyGame(gameId) {
-                if (!this.selectedPlayerId) {
-                    alert('Please select a player');
-                    return;
-                }
-                await fetch('/api/players/' + this.selectedPlayerId + '/games/' + gameId, {
-                    method: 'POST'
-                });
-                this.loadLibrary();
-            },
-            async refundGame(gameId) {
-                if (!this.selectedPlayerId) {
-                    alert('Please select a player');
-                    return;
-                }
-                await fetch('/api/players/' + this.selectedPlayerId + '/games/' + gameId, {
-                    method: 'DELETE'
-                });
-                this.loadLibrary();
-            },
-            async deleteGame(gameId) {
-                await fetch('/api/games/' + gameId, {
-                    method: 'DELETE'
-                });
-                this.loadGames();
-                this.loadLibrary();
-            }
-        }
-    }).mount('#app');
-</script>
+<script src="js/app.js"></script>
 </body>
 </html>

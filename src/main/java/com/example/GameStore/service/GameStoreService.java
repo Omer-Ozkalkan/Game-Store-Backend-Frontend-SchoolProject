@@ -11,6 +11,7 @@ import com.example.GameStore.repository.PurchaseRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
@@ -57,15 +58,38 @@ public class GameStoreService {
         gameRep.deleteById(id);
     }
 
+    public void deletePlayer(Long id) {
+        playerRep.deleteById(id);
+    }
+
+    public void deleteDeveloper(Long id) {
+        developerRep.deleteById(id);
+    }
+
+    public Player addBalance(Long playerId, double amount) {
+        if (amount <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Amount must be greater than zero");
+        }
+        Player p = playerRep.findById(playerId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Player not found"));
+        p.setBalance(p.getBalance() + amount);
+        return playerRep.save(p);
+    }
+
+    @Transactional
     public Purchase buyGame(Long playerId,Long gameId) {
         Game g = gameRep.findById(gameId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found"));
         Player p = playerRep.findById(playerId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Player not found"));
         Optional<Purchase> purchases = purchaseRep.findByPlayerIdAndGameId(playerId,gameId);
         if (purchases.isPresent()) {
-          return purchases.get();
+            return purchases.get();
         }
-        Purchase pu = new Purchase();
+        if (p.getBalance() < g.getPrice()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Insufficient balance");
+        }
+        p.setBalance(p.getBalance() - g.getPrice());
+        playerRep.save(p);
 
+        Purchase pu = new Purchase();
         pu.setPlayer(p);
         pu.setGame(g);
         pu.setHoursPlayed(0);
@@ -79,8 +103,31 @@ public class GameStoreService {
         return games;
     }
 
+    public List<Purchase> getPurchasesOfPlayer(Long playerId) {
+        return purchaseRep.findByPlayerId(playerId);
+    }
+
+    public Purchase playGame(Long playerId, Long gameId, int hours) {
+        if (hours <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Hours must be positive");
+        }
+        Purchase purchase = purchaseRep.findByPlayerIdAndGameId(playerId, gameId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Purchase not found"));
+        purchase.setHoursPlayed(purchase.getHoursPlayed() + hours);
+        return purchaseRep.save(purchase);
+    }
+
+    @Transactional
     public void refundGame(Long playerId,Long gameId) {
-        purchaseRep.findByPlayerIdAndGameId(playerId,gameId).ifPresent(purchase -> purchaseRep.delete(purchase));
+        purchaseRep.findByPlayerIdAndGameId(playerId,gameId).ifPresent(purchase -> {
+            Player p = purchase.getPlayer();
+            Game g = purchase.getGame();
+            if (p != null && g != null) {
+                p.setBalance(p.getBalance() + g.getPrice());
+                playerRep.save(p);
+            }
+            purchaseRep.delete(purchase);
+        });
     }
 
 }

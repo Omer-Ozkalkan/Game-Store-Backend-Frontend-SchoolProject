@@ -45,6 +45,18 @@ public class GameStoreController {
     public void deleteGame(@PathVariable Long id) {
         gameSer.deleteGame(id);
     }
+    @DeleteMapping("/players/{id}")
+    public void deletePlayer(@PathVariable Long id) {
+        gameSer.deletePlayer(id);
+    }
+    @DeleteMapping("/developers/{id}")
+    public void deleteDeveloper(@PathVariable Long id) {
+        gameSer.deleteDeveloper(id);
+    }
+    @PostMapping("/players/{playerId}/balance")
+    public Player addBalance(@PathVariable Long playerId, @RequestParam double amount) {
+        return gameSer.addBalance(playerId, amount);
+    }
     @PostMapping("/players/{playerId}/games/{gameId}")
     public Purchase buyGame(@PathVariable Long playerId,@PathVariable Long gameId) {
         return gameSer.buyGame(playerId,gameId);
@@ -52,6 +64,14 @@ public class GameStoreController {
     @GetMapping("/players/{playerId}/games")
     public List<Game> getGamesOfPlayer(@PathVariable Long playerId) {
        return gameSer.getGamesOfPlayer(playerId);
+    }
+    @GetMapping("/players/{playerId}/purchases")
+    public List<Purchase> getPurchasesOfPlayer(@PathVariable Long playerId) {
+        return gameSer.getPurchasesOfPlayer(playerId);
+    }
+    @PostMapping("/players/{playerId}/games/{gameId}/play")
+    public Purchase playGame(@PathVariable Long playerId, @PathVariable Long gameId, @RequestParam(defaultValue = "1") int hours) {
+        return gameSer.playGame(playerId, gameId, hours);
     }
     @DeleteMapping("/players/{playerId}/games/{gameId}")
     public void refundGame(@PathVariable Long playerId,@PathVariable Long gameId) {

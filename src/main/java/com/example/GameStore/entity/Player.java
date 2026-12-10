@@ -13,6 +13,9 @@ public class Player {
 
     String name,email;
 
+    @Column(nullable = false, columnDefinition = "DOUBLE DEFAULT 0.0")
+    double balance = 0.0;
+
     @OneToMany(mappedBy = "player",cascade = CascadeType.REMOVE)
     @JsonIgnoreProperties("player")
     List<Purchase> purchases;
@@ -47,5 +50,13 @@ public class Player {
 
     public void setPurchases(List<Purchase> purchases) {
         this.purchases = purchases;
+    }
+
+    public double getBalance() {
+        return balance;
+    }
+
+    public void setBalance(double balance) {
+        this.balance = balance;
     }
 }
