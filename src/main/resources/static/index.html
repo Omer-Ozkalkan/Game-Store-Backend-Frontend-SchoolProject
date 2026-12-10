@@ -4,60 +4,152 @@
     <meta charset="UTF-8">
     <title>Game Store</title>
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f2f2f2;
+            margin: 0;
+        }
+        .header {
+            background-color: #16222e;
+            padding: 15px 30px;
+        }
+        .header h1 {
+            color: #e74c3c;
+            margin: 0;
+        }
+        .container {
+            width: 900px;
+            margin: 20px auto;
+        }
+        .section {
+            background-color: white;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+        }
+        h2 {
+            margin-top: 0;
+            color: #2c3e50;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+        }
+        th, td {
+            border-bottom: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #ecf0f1;
+        }
+        input, select {
+            padding: 6px;
+            margin: 3px;
+            font-size: 14px;
+            box-sizing: border-box;
+            height: 32px;
+        }
+        button {
+            padding: 6px 12px;
+            margin: 2px;
+            border: none;
+            border-radius: 4px;
+            background-color: #3498db;
+            color: white;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .delete {
+            background-color: #e74c3c;
+        }
+        .refund {
+            background-color: #f39c12;
+        }
+        .owned {
+            color: green;
+            font-weight: bold;
+        }
+    </style>
 </head>
 <body>
 <div id="app">
-    <h1>Game Store</h1>
+    <div class="header">
+        <h1>Game Store</h1>
+    </div>
 
-    <h2>Games</h2>
-    <select v-model="selectedPlayerId" @change="loadLibrary">
-        <option :value="null">Select a player</option>
-        <option v-for="p in players" :value="p.id">{{ p.name }}</option>
-    </select>
-    <ul>
-        <li v-for="g in games">
-            {{ g.title }} - {{ g.genre }} - {{ g.price }} TL
-            <button @click="buyGame(g.id)">Buy</button>
-            <button @click="refundGame(g.id)">Refund</button>
-            <button @click="deleteGame(g.id)">Delete</button>
-        </li>
-    </ul>
+    <div class="container">
+        <div class="section">
+            <h2>Games</h2>
+            Player:
+            <select v-model="selectedPlayerId" @change="loadLibrary">
+                <option :value="null">Select a player</option>
+                <option v-for="p in players" :value="p.id">{{ p.name }}</option>
+            </select>
+            <table>
+                <tr>
+                    <th>Title</th>
+                    <th>Genre</th>
+                    <th>Developer</th>
+                    <th>Price</th>
+                    <th>Actions</th>
+                </tr>
+                <tr v-for="g in games">
+                    <td>{{ g.title }} <span v-if="isOwned(g.id)" class="owned">(Owned)</span></td>
+                    <td>{{ g.genre }}</td>
+                    <td>{{ g.developer ? g.developer.name : '-' }}</td>
+                    <td>{{ g.price }} TL</td>
+                    <td>
+                        <button v-if="!isOwned(g.id)" @click="buyGame(g.id)">Buy</button>
+                        <button v-else class="refund" @click="refundGame(g.id)">Refund</button>
+                        <button class="delete" @click="deleteGame(g.id)">Delete</button>
+                    </td>
+                </tr>
+            </table>
+            <select v-model="selectedDeveloperId">
+                <option :value="null">Select a developer</option>
+                <option v-for="d in developers" :value="d.id">{{ d.name }}</option>
+            </select>
+            <input v-model="newGame.title" placeholder="Title">
+            <input v-model="newGame.genre" placeholder="Genre">
+            <input v-model.number="newGame.price" placeholder="Price">
+            <button @click="addGame">Add Game</button>
+        </div>
 
-    <h2>Library</h2>
-    <p v-if="!selectedPlayerId">Select a player to see their library.</p>
-    <p v-else-if="library.length === 0">This player has no games yet.</p>
-    <ul>
-        <li v-for="g in library">
-            {{ g.title }} - {{ g.genre }}
-        </li>
-    </ul>
+        <div class="section">
+            <h2>Library</h2>
+            <p v-if="!selectedPlayerId">Select a player to see their library.</p>
+            <p v-else-if="library.length === 0">This player has no games yet.</p>
+            <ul>
+                <li v-for="g in library">{{ g.title }} - {{ g.genre }}</li>
+            </ul>
+        </div>
 
-    <select v-model="selectedDeveloperId">
-        <option :value="null">Select a developer</option>
-        <option v-for="d in developers" :value="d.id">{{ d.name }}</option>
-    </select>
-    <input v-model="newGame.title" placeholder="Title">
-    <input v-model="newGame.genre" placeholder="Genre">
-    <input v-model.number="newGame.price" placeholder="Price">
-    <button @click="addGame">Add Game</button>
-    <h2>Players</h2>
-    <ul>
-        <li v-for="p in players">
-            {{ p.name }} - {{ p.email }}
-        </li>
-    </ul>
-    <input v-model="newPlayer.name" placeholder="Name">
-    <input v-model="newPlayer.email" placeholder="Email">
-    <button @click="addPlayer">Add Player</button>
-    <h2>Developers</h2>
-    <ul>
-        <li v-for="d in developers">
-            {{d.name}} - {{d.country}}
-        </li>
-    </ul>
-    <input v-model="newDeveloper.name" placeholder="Name">
-    <input v-model="newDeveloper.country" placeholder="Country">
-    <button @click="addDeveloper">Add Developer</button>
+        <div class="section">
+            <h2>Players</h2>
+            <ul>
+                <li v-for="p in players">{{ p.name }} - {{ p.email }}</li>
+            </ul>
+            <input v-model="newPlayer.name" placeholder="Name">
+            <input v-model="newPlayer.email" placeholder="Email">
+            <button @click="addPlayer">Add Player</button>
+        </div>
+
+        <div class="section">
+            <h2>Developers</h2>
+            <ul>
+                <li v-for="d in developers">{{ d.name }} - {{ d.country }}</li>
+            </ul>
+            <input v-model="newDeveloper.name" placeholder="Name">
+            <input v-model="newDeveloper.country" placeholder="Country">
+            <button @click="addDeveloper">Add Developer</button>
+        </div>
+    </div>
 </div>
 
 <script>
@@ -81,6 +173,9 @@
             this.loadDevelopers();
         },
         methods: {
+            isOwned(gameId) {
+                return this.library.some(g => g.id === gameId);
+            },
             async loadGames() {
                 const res = await fetch('/api/games');
                 this.games = await res.json();
