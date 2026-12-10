@@ -1,5 +1,6 @@
 package com.example.GameStore.controller;
 
+import com.example.GameStore.entity.Developer;
 import com.example.GameStore.entity.Game;
 import com.example.GameStore.entity.Player;
 import com.example.GameStore.entity.Purchase;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
+@CrossOrigin
 @RequestMapping("/api")
 public class GameStoreController {
     @Autowired
@@ -22,6 +24,18 @@ public class GameStoreController {
     @GetMapping("/players")
     public List<Player> getAllPlayers() {
         return gameSer.getAllPlayers();
+    }
+    @PostMapping("/players")
+    public Player addPlayer(@RequestBody Player p) {
+        return gameSer.addPlayer(p);
+    }
+    @GetMapping("/developers")
+    public List<Developer> getAllDevelopers() {
+        return gameSer.getAllDevelopers();
+    }
+    @PostMapping("/developers")
+    public Developer addDeveloper(@RequestBody Developer d) {
+        return gameSer.addDeveloper(d);
     }
     @PostMapping("/games/{developerId}")
     public Game addGame(@PathVariable Long developerId,@RequestBody Game g) {

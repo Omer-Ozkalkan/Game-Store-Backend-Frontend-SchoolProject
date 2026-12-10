@@ -9,7 +9,9 @@ import com.example.GameStore.repository.GameRepository;
 import com.example.GameStore.repository.PlayerRepository;
 import com.example.GameStore.repository.PurchaseRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -33,8 +35,20 @@ public class GameStoreService {
         return playerRep.findAll();
     }
 
+    public Player addPlayer(Player p) {
+        return playerRep.save(p);
+    }
+
+    public List<Developer> getAllDevelopers() {
+        return developerRep.findAll();
+    }
+
+    public Developer addDeveloper(Developer d) {
+        return developerRep.save(d);
+    }
+
     public Game addGame(Long developerId,Game g) {
-        Developer d = developerRep.findById(developerId).orElseThrow();
+        Developer d = developerRep.findById(developerId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Developer not found"));
         g.setDeveloper(d);
         return gameRep.save(g);
     }
@@ -44,8 +58,8 @@ public class GameStoreService {
     }
 
     public Purchase buyGame(Long playerId,Long gameId) {
-        Game g = gameRep.findById(gameId).orElseThrow();
-        Player p = playerRep.findById(playerId).orElseThrow();
+        Game g = gameRep.findById(gameId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Game not found"));
+        Player p = playerRep.findById(playerId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Player not found"));
         Optional<Purchase> purchases = purchaseRep.findByPlayerIdAndGameId(playerId,gameId);
         if (purchases.isPresent()) {
           return purchases.get();
