@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/screenshots/logo.png" alt="GameStore Logo" width="320" />
+</p>
+
 # 🎮 GameStore — Digital Game Store (School Project)
 
 > **🇹🇷 Türkçe açıklama aşağıdadır / 🇬🇧 English description is below.**
