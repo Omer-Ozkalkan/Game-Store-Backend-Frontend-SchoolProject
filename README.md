@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/screenshots/logo.png" alt="GameStore Logo" width="320" />
+  <img src="docs/screenshots/logo.svg" alt="GameStore Logo" width="380" />
 </p>
 
 # 🎮 GameStore — Digital Game Store (School Project)
